@@ -1,0 +1,104 @@
+name: 01 - PR Quality Gate
+
+# Mirrors DgDevelopment.Identity's/DgDevelopment.PrintServer's own 01-pr-quality-gate.yml shape:
+# dependency-audit (fast/cheap, fails before spending time on the rest) -> build-test (required) ->
+# sonar (optional, non-blocking, runs its own build+test in parallel). Runs on GitHub-hosted
+# ubuntu-latest, never the self-hosted NUC runner - this triggers on every PR, including from
+# forks on a public repo.
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore and check every project for vulnerable packages
+        run: |
+          find . -type f -name "*.csproj" | while IFS= read -r project; do
+            echo "::group::$project"
+            dotnet restore "$project"
+            dotnet list "$project" package --vulnerable --include-transitive 2>&1 | tee -a vulnerabilities.txt
+            echo "::endgroup::"
+          done
+          if grep -q "has the following vulnerable packages" vulnerabilities.txt; then
+            echo "::error::Vulnerable NuGet package(s) found - see the groups above"
+            exit 1
+          fi
+
+  build-test:
+    runs-on: ubuntu-latest
+    needs: dependency-audit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build and generate coverage
+        run: dotnet build tests/DgDevelopment.Notifications.UnitTests/DgDevelopment.Notifications.UnitTests.csproj
+
+      - name: Enforce coverage threshold
+        run: |
+          COVERAGE_FILE=$(find tests/DgDevelopment.Notifications.UnitTests/TestResults/coverage -name coverage.cobertura.xml | head -1)
+          LINE_RATE=$(grep -oP '(?<=line-rate=")[^"]+' "$COVERAGE_FILE" | head -1)
+          THRESHOLD="0.80"
+          awk -v rate="$LINE_RATE" -v threshold="$THRESHOLD" 'BEGIN { exit (rate < threshold) }' \
+            || { echo "Line coverage $LINE_RATE is below the $THRESHOLD threshold"; exit 1; }
+
+  # Optional, non-blocking: code quality/coverage reporting only, not a build/test gate.
+  sonar:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+      id-token: write # secretless SonarQube Cloud auth below - exchanges this for a 30min token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0 # SonarQube wants full history for blame/new-code analysis
+
+      - name: Authenticate to SonarQube Cloud
+        id: sonar_auth
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
+        with:
+          export-env: "false"
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Setup Java (required by the SonarScanner for .NET)
+        uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: "21"
+
+      - name: Install SonarScanner for .NET
+        run: dotnet tool install --global dotnet-sonarscanner
+
+      - name: Begin SonarCloud analysis
+        run: >
+          dotnet sonarscanner begin
+          /k:"${{ steps.sonar_auth.outputs.project-key }}"
+          /o:"${{ steps.sonar_auth.outputs.organization }}"
+          /d:sonar.token="${{ steps.sonar_auth.outputs.sonar-token }}"
+          /d:sonar.cs.cobertura.reportsPaths="tests/**/TestResults/coverage/**/coverage.cobertura.xml"
+          /d:sonar.exclusions="**/bin/**,**/obj/**"
+
+      - name: Build and generate coverage
+        run: dotnet build tests/DgDevelopment.Notifications.UnitTests/DgDevelopment.Notifications.UnitTests.csproj
+
+      - name: End SonarQube analysis
+        run: dotnet sonarscanner end /d:sonar.token="${{ steps.sonar_auth.outputs.sonar-token }}"

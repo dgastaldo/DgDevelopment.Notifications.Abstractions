@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <GenerateCoverageOnBuild Condition="'$(GenerateCoverageOnBuild)' == '' and '$(Configuration)' == 'Debug'">true</GenerateCoverageOnBuild>
+    <!-- Test assembly: types must be public for xunit discovery; no synchronization context so
+         ConfigureAwait is irrelevant. -->
+    <NoWarn>$(NoWarn);CA1001;CA1515;CA2007</NoWarn>
+  </PropertyGroup>
+
+  <!-- Runs automatically after every Debug build (CI included) and produces just the raw
+       coverage.cobertura.xml SonarCloud reads - same pattern as DgDevelopment.Identity's
+       Server.UnitTests.csproj. -->
+  <Target Name="GenerateCoverageAfterBuild" AfterTargets="Build" Condition="'$(GenerateCoverageOnBuild)' == 'true'">
+    <RemoveDir Directories="$(MSBuildProjectDirectory)/TestResults" />
+    <Exec Command="dotnet test &quot;$(MSBuildProjectFullPath)&quot; --no-build --collect:&quot;XPlat Code Coverage&quot; --settings &quot;$(MSBuildProjectDirectory)/coverlet.runsettings&quot; --results-directory &quot;$(MSBuildProjectDirectory)/TestResults/coverage&quot; --logger &quot;console;verbosity=minimal&quot;" />
+  </Target>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="10.1.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.13" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DgDevelopment.Notifications.Abstractions\DgDevelopment.Notifications.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\DgDevelopment.Notifications.Acs\DgDevelopment.Notifications.Acs.csproj" />
+  </ItemGroup>
+
+</Project>
