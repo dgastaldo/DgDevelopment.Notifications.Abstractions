@@ -9,6 +9,10 @@ namespace DgDevelopment.Notifications.Acs;
 // no-op'ing when unconfigured (unlike SmtpNotificationService's local-dev log fallback) - that's
 // what lets FallbackNotificationService fall through to a secondary implementation (e.g. plain
 // SMTP) instead of swallowing the failure.
+[Obsolete("Azure Communication Services is being retired as a standalone offering on 2028-09-30, " +
+    "with new ACS customers/resources already blocked since 2026-10-23 (Azure Message Center " +
+    "AZ557117). Use DgDevelopment.Notifications.SendGrid.SendGridEmailNotificationService instead " +
+    "for new integrations.")]
 public sealed class AcsEmailNotificationService : INotificationService
 {
     private readonly EmailClient? _client;

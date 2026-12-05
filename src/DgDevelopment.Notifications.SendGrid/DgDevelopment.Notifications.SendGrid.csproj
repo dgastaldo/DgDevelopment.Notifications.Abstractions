@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <PackageId>DgDevelopment.Notifications.SendGrid</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Daniele Gastaldo</Authors>
+    <Description>SendGrid implementation of DgDevelopment.Notifications.Abstractions' INotificationService - a separate package from the core abstractions so consumers that only need plain SMTP (e.g. DgDevelopment.PrintServer) don't pull in the SendGrid SDK. Recommended over DgDevelopment.Notifications.Acs, which is deprecated (Azure Communication Services is being retired as a standalone offering on 2028-09-30).</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/dgastaldo/DgDevelopment.Notifications.Abstractions</RepositoryUrl>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DgDevelopment.Notifications.Abstractions\DgDevelopment.Notifications.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SendGrid" Version="9.29.3" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.13" />
+  </ItemGroup>
+
+</Project>

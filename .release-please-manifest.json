@@ -1,4 +1,5 @@
 {
   ".": "0.4.0",
-  "src/DgDevelopment.Notifications.Acs": "0.2.0"
+  "src/DgDevelopment.Notifications.Acs": "0.2.0",
+  "src/DgDevelopment.Notifications.SendGrid": "0.1.0"
 }

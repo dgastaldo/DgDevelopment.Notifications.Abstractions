@@ -4,6 +4,9 @@ using DgDevelopment.Notifications.Acs;
 using Microsoft.Extensions.Configuration;
 using Xunit;
 
+// AcsEmailNotificationService is [Obsolete] (ACS is being retired 2028-09-30) - still tested
+// deliberately, since the package stays published and working until then.
+#pragma warning disable CS0618
 public sealed class AcsEmailNotificationServiceTests
 {
     private static AcsEmailNotificationService CreateService(Dictionary<string, string?>? settings = null)
@@ -52,3 +55,4 @@ public sealed class AcsEmailNotificationServiceTests
         Assert.Throws<ArgumentNullException>(() => new AcsEmailNotificationService(null!));
     }
 }
+#pragma warning restore CS0618
