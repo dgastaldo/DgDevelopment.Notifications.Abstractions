@@ -1,0 +1,19 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "component": "notifications",
+      "include-component-in-tag": false,
+      "changelog-path": "CHANGELOG.md",
+      "bump-minor-pre-major": true,
+      "extra-files": [
+        {
+          "type": "xml",
+          "path": "src/DgDevelopment.Notifications.Abstractions/DgDevelopment.Notifications.Abstractions.csproj",
+          "xpath": "//Version"
+        }
+      ]
+    }
+  }
+}

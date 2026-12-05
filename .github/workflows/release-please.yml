@@ -1,0 +1,22 @@
+name: release-please
+
+# Versions this package from Conventional Commits on main - mirrors DgDevelopment.Identity's
+# 03-release-please.yml. Once a Release PR is merged, release-please tags the release (and, since
+# there's no separate publish job wired up yet, publish.yml below reacts to the tag push itself).
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
