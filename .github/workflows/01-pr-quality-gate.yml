@@ -5,9 +5,15 @@ name: 01 - PR Quality Gate
 # sonar (optional, non-blocking, runs its own build+test in parallel). Runs on GitHub-hosted
 # ubuntu-latest, never the self-hosted NUC runner - this triggers on every PR, including from
 # forks on a public repo.
+#
+# Also runs on push to main (unlike Identity/PrintServer, this repo has no separate develop/push
+# quality-gate workflow): without it, SonarQube Cloud only ever saw PR-decoration analyses and
+# never a real main-branch analysis, which it flags as "main branch has not been analyzed yet".
 
 on:
   pull_request:
+    branches: [main]
+  push:
     branches: [main]
 
 permissions:
