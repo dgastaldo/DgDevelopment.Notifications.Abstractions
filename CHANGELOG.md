@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/dgastaldo/DgDevelopment.Notifications.Abstractions/compare/v0.2.1...v0.3.0) (2026-12-05)
+
+
+### Features
+
+* add Azure Communication Services implementation and a fallback composite ([02d0884](https://github.com/dgastaldo/DgDevelopment.Notifications.Abstractions/commit/02d08844b0abdcb65ca9a6ace8dbbe83a250bae2))
+
 ## [0.2.1](https://github.com/dgastaldo/DgDevelopment.Notifications.Abstractions/compare/v0.2.0...v0.2.1) (2026-12-05)
 
 
