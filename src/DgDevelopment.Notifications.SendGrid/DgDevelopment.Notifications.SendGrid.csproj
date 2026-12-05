@@ -8,7 +8,7 @@
     <PackageId>DgDevelopment.Notifications.SendGrid</PackageId>
     <Version>0.1.0</Version>
     <Authors>Daniele Gastaldo</Authors>
-    <Description>SendGrid implementation of DgDevelopment.Notifications.Abstractions' INotificationService - a separate package from the core abstractions so consumers that only need plain SMTP (e.g. DgDevelopment.PrintServer) don't pull in the SendGrid SDK. Recommended over DgDevelopment.Notifications.Acs, which is deprecated (Azure Communication Services is being retired as a standalone offering on 2028-09-30).</Description>
+    <Description>DEPRECATED: not the chosen replacement for DgDevelopment.Notifications.Acs - use SmtpNotificationService (e.g. with an Aruba mailbox) until a replacement provider is chosen. SendGrid implementation of DgDevelopment.Notifications.Abstractions' INotificationService - a separate package from the core abstractions so consumers that only need plain SMTP (e.g. DgDevelopment.PrintServer) don't pull in the SendGrid SDK.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/dgastaldo/DgDevelopment.Notifications.Abstractions</RepositoryUrl>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>

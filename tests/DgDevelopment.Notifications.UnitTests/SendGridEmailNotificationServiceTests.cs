@@ -4,6 +4,9 @@ using DgDevelopment.Notifications.SendGrid;
 using Microsoft.Extensions.Configuration;
 using Xunit;
 
+// SendGridEmailNotificationService is [Obsolete] (not the chosen ACS replacement) - still tested
+// deliberately, since the package stays published and working.
+#pragma warning disable CS0618
 public sealed class SendGridEmailNotificationServiceTests
 {
     private static SendGridEmailNotificationService CreateService(Dictionary<string, string?>? settings = null)
@@ -52,3 +55,4 @@ public sealed class SendGridEmailNotificationServiceTests
         Assert.Throws<ArgumentNullException>(() => new SendGridEmailNotificationService(null!));
     }
 }
+#pragma warning restore CS0618

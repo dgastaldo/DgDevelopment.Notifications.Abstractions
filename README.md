@@ -31,32 +31,37 @@ the Azure or SendGrid SDKs:
   - `FallbackNotificationService` - a generic composite: tries a primary `INotificationService`,
     and on any failure (including "not configured") falls through to a secondary one. Doesn't know
     or care what the two actually are.
-- **`DgDevelopment.Notifications.SendGrid`** (depends on the core package + `SendGrid`):
+- **`DgDevelopment.Notifications.SendGrid`** (depends on the core package + `SendGrid`)
+  **- deprecated, see below**:
   - `SendGridEmailNotificationService` - SendGrid. Reads `Email:SendGrid:ApiKey`,
     `Email:SendGrid:SenderAddress` (must be a verified sender/domain in that SendGrid account) and
-    `Email:SendGrid:SenderName`. Throws (rather than silently logging) when unconfigured, or when
-    SendGrid itself answers with a non-success status - that's what lets
-    `FallbackNotificationService` fall through to a secondary implementation instead of the
-    failure being swallowed. **Recommended over `DgDevelopment.Notifications.Acs` for new
-    integrations** - see the deprecation note below.
+    `Email:SendGrid:SenderName`. Same throw-on-failure behavior as `AcsEmailNotificationService`
+    below.
 - **`DgDevelopment.Notifications.Acs`** (depends on the core package + `Azure.Communication.Email`)
   **- deprecated, see below**:
   - `AcsEmailNotificationService` - Azure Communication Services Email. Reads
     `Email:Acs:ConnectionString` and `Email:Acs:SenderAddress` (must be a verified sender in that
-    ACS Email domain). Same throw-on-failure behavior as `SendGridEmailNotificationService` above.
+    ACS Email domain). Throws (rather than silently logging) when unconfigured, or - for
+    `SendGridEmailNotificationService` - when the provider itself answers with a non-success
+    status - that's what lets `FallbackNotificationService` fall through to a secondary
+    implementation instead of the failure being swallowed.
 
-### `DgDevelopment.Notifications.Acs` is deprecated
+### Both cloud-provider packages are deprecated - use plain SMTP for now
 
-Microsoft is retiring Azure Communication Services as a standalone offering on **2028-09-30**
-(Azure Message Center notice AZ557117), and has already stopped accepting new ACS
-customers/resources since **2026-10-23**. The existing SDK keeps working until the retirement
-date, so `DgDevelopment.Notifications.Acs` stays published and the class is only marked
-`[Obsolete]` (a compiler warning, not an error) rather than removed - but new integrations should
-use `DgDevelopment.Notifications.SendGrid` instead.
+`DgDevelopment.Notifications.Acs` is deprecated because Microsoft is retiring Azure Communication
+Services as a standalone offering on **2028-09-30** (Azure Message Center notice AZ557117), and
+has already stopped accepting new ACS customers/resources since **2026-10-23**.
+`DgDevelopment.Notifications.SendGrid` was added as its planned replacement but is *also*
+deprecated - it isn't the provider actually going forward with. Both existing SDKs keep working
+(the `AcsEmailNotificationService`/`SendGridEmailNotificationService` classes are only marked
+`[Obsolete]`, a compiler warning rather than an error, and both packages stay published), but
+**until a real replacement provider is chosen, use `SmtpNotificationService` directly** (e.g.
+pointed at an Aruba mailbox) rather than either cloud package.
 
 ## Using it
 
-Plain SMTP only (e.g. PrintServer):
+Plain SMTP (the currently-recommended path - e.g. PrintServer, or Identity until a cloud provider
+is chosen):
 
 ```bash
 dotnet add package DgDevelopment.Notifications.Abstractions
@@ -66,24 +71,18 @@ dotnet add package DgDevelopment.Notifications.Abstractions
 builder.Services.AddSingleton<INotificationService, SmtpNotificationService>();
 ```
 
-SendGrid as the normal relay, with a plain SMTP account (e.g. a hosting provider's own mailbox) as
-a fallback when SendGrid is unreachable or not configured:
-
-```bash
-dotnet add package DgDevelopment.Notifications.SendGrid
-```
+Either deprecated cloud package still works the same way, as the normal relay with a plain SMTP
+account as a fallback when it's unreachable or not configured - swap in
+`SendGridEmailNotificationService`/`AcsEmailNotificationService` for the primary:
 
 ```csharp
-builder.Services.AddSingleton<SendGridEmailNotificationService>();
 builder.Services.AddSingleton<SmtpNotificationService>();
+// + the cloud provider's own singleton registration
 builder.Services.AddSingleton<INotificationService>(sp => new FallbackNotificationService(
-    sp.GetRequiredService<SendGridEmailNotificationService>(),
+    sp.GetRequiredService<SendGridEmailNotificationService>(), // or AcsEmailNotificationService
     sp.GetRequiredService<SmtpNotificationService>(),
     sp.GetRequiredService<ILogger<FallbackNotificationService>>()));
 ```
-
-`DgDevelopment.Notifications.Acs` works the same way (same `FallbackNotificationService` shape,
-substituting `AcsEmailNotificationService`), but is deprecated - see above.
 
 Each app supplies its own `Email:*` configuration (`appsettings.json`, environment variables,
 whatever it already uses) - there is no shared Azure resource or shared credentials, only the

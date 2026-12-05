@@ -9,6 +9,9 @@ namespace DgDevelopment.Notifications.SendGrid;
 // what lets FallbackNotificationService fall through to a secondary implementation (e.g. plain
 // SMTP) instead of swallowing the failure. Also throws on a non-success response from SendGrid
 // itself, for the same reason - a silently-swallowed send failure defeats the point of a fallback.
+[Obsolete("SendGrid is not the chosen replacement for the deprecated Azure Communication Services " +
+    "path - for now, use SmtpNotificationService (e.g. with an Aruba mailbox) until a replacement " +
+    "provider is chosen.")]
 public sealed class SendGridEmailNotificationService : Abstractions.INotificationService
 {
     private readonly ISendGridClient? _client;
