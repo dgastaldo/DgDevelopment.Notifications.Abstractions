@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/dgastaldo/DgDevelopment.Notifications.Abstractions/compare/v0.3.0...v0.4.0) (2026-12-05)
+
+
+### Features
+
+* add unit tests and a PR quality gate (dependency-audit/build-test/sonar) ([19e70cb](https://github.com/dgastaldo/DgDevelopment.Notifications.Abstractions/commit/19e70cb36e9f3588eb8a2702d3bed2682a62296b))
+* add unit tests and a PR quality gate (dependency-audit/build-test/sonar) ([d868740](https://github.com/dgastaldo/DgDevelopment.Notifications.Abstractions/commit/d8687400cbb04cbc2ea930a02723c7b4ce1f90db))
+
+
+### Bug Fixes
+
+* add the missing assertion flagged by SonarCloud (csharpsquid:S2699) ([c0b8c30](https://github.com/dgastaldo/DgDevelopment.Notifications.Abstractions/commit/c0b8c30bf6661ac15b29698fc483ed77b49c0ccc))
+
 ## [0.3.0](https://github.com/dgastaldo/DgDevelopment.Notifications.Abstractions/compare/v0.2.1...v0.3.0) (2026-12-05)
 
 

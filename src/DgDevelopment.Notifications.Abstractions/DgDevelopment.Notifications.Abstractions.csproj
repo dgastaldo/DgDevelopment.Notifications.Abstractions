@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <IsPackable>true</IsPackable>
     <PackageId>DgDevelopment.Notifications.Abstractions</PackageId>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
     <Authors>Daniele Gastaldo</Authors>
     <Description>Shared notification-sending contract (INotificationService) and a generic SMTP implementation, used by DgDevelopment.Identity and DgDevelopment.PrintServer so both apps send email through the same tested code, independently configured.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
