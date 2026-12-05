@@ -14,6 +14,21 @@
           "xpath": "//Version"
         }
       ]
+    },
+    "src/DgDevelopment.Notifications.Acs": {
+      "release-type": "simple",
+      "component": "acs",
+      "include-component-in-tag": true,
+      "tag-separator": "-",
+      "changelog-path": "CHANGELOG.md",
+      "bump-minor-pre-major": true,
+      "extra-files": [
+        {
+          "type": "xml",
+          "path": "src/DgDevelopment.Notifications.Acs/DgDevelopment.Notifications.Acs.csproj",
+          "xpath": "//Version"
+        }
+      ]
     }
   }
 }
