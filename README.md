@@ -1,6 +1,6 @@
 # DgDevelopment.Notifications.Abstractions
 
-A notification-sending contract plus two interchangeable implementations, shared by
+A notification-sending contract plus several interchangeable implementations, shared by
 [`DgDevelopment.Identity`](https://github.com/dgastaldo/DgDevelopment.Identity) and
 [`DgDevelopment.PrintServer`](https://github.com/dgastaldo/DgDevelopment.PrintServer) so both apps
 send email through the same tested code instead of duplicating it, while each configures its own
@@ -19,10 +19,10 @@ public interface INotificationService
 }
 ```
 
-Two packages, split so a consumer that only wants plain SMTP (e.g. PrintServer) doesn't pull in
-the Azure SDK:
+Three packages, split so a consumer that only wants plain SMTP (e.g. PrintServer) doesn't pull in
+the Azure or SendGrid SDKs:
 
-- **`DgDevelopment.Notifications.Abstractions`** (core, no Azure dependency):
+- **`DgDevelopment.Notifications.Abstractions`** (core, no cloud-provider dependency):
   - `SmtpNotificationService` - plain SMTP (`System.Net.Mail`). Reads `Email:Host`, `Email:Port`
     (default 587), `Email:From`, `Email:Username`, `Email:Password`, `Email:EnableSsl` (default
     true). With no `Email:Host`/`Email:From` configured (the local dev/test default), it logs the
@@ -31,16 +31,37 @@ the Azure SDK:
   - `FallbackNotificationService` - a generic composite: tries a primary `INotificationService`,
     and on any failure (including "not configured") falls through to a secondary one. Doesn't know
     or care what the two actually are.
-- **`DgDevelopment.Notifications.Acs`** (depends on the core package + `Azure.Communication.Email`):
+- **`DgDevelopment.Notifications.SendGrid`** (depends on the core package + `SendGrid`)
+  **- deprecated, see below**:
+  - `SendGridEmailNotificationService` - SendGrid. Reads `Email:SendGrid:ApiKey`,
+    `Email:SendGrid:SenderAddress` (must be a verified sender/domain in that SendGrid account) and
+    `Email:SendGrid:SenderName`. Same throw-on-failure behavior as `AcsEmailNotificationService`
+    below.
+- **`DgDevelopment.Notifications.Acs`** (depends on the core package + `Azure.Communication.Email`)
+  **- deprecated, see below**:
   - `AcsEmailNotificationService` - Azure Communication Services Email. Reads
     `Email:Acs:ConnectionString` and `Email:Acs:SenderAddress` (must be a verified sender in that
-    ACS Email domain). Throws (rather than silently logging) when unconfigured - that's what lets
-    `FallbackNotificationService` fall through to a secondary implementation instead of the
-    failure being swallowed.
+    ACS Email domain). Throws (rather than silently logging) when unconfigured, or - for
+    `SendGridEmailNotificationService` - when the provider itself answers with a non-success
+    status - that's what lets `FallbackNotificationService` fall through to a secondary
+    implementation instead of the failure being swallowed.
+
+### Both cloud-provider packages are deprecated - use plain SMTP for now
+
+`DgDevelopment.Notifications.Acs` is deprecated because Microsoft is retiring Azure Communication
+Services as a standalone offering on **2028-09-30** (Azure Message Center notice AZ557117), and
+has already stopped accepting new ACS customers/resources since **2026-10-23**.
+`DgDevelopment.Notifications.SendGrid` was added as its planned replacement but is *also*
+deprecated - it isn't the provider actually going forward with. Both existing SDKs keep working
+(the `AcsEmailNotificationService`/`SendGridEmailNotificationService` classes are only marked
+`[Obsolete]`, a compiler warning rather than an error, and both packages stay published), but
+**until a real replacement provider is chosen, use `SmtpNotificationService` directly** (e.g.
+pointed at an Aruba mailbox) rather than either cloud package.
 
 ## Using it
 
-Plain SMTP only (e.g. PrintServer):
+Plain SMTP (the currently-recommended path - e.g. PrintServer, or Identity until a cloud provider
+is chosen):
 
 ```bash
 dotnet add package DgDevelopment.Notifications.Abstractions
@@ -50,18 +71,15 @@ dotnet add package DgDevelopment.Notifications.Abstractions
 builder.Services.AddSingleton<INotificationService, SmtpNotificationService>();
 ```
 
-ACS as the normal relay, with a plain SMTP account (e.g. a hosting provider's own mailbox) as a
-fallback when ACS is unreachable or not configured:
-
-```bash
-dotnet add package DgDevelopment.Notifications.Acs
-```
+Either deprecated cloud package still works the same way, as the normal relay with a plain SMTP
+account as a fallback when it's unreachable or not configured - swap in
+`SendGridEmailNotificationService`/`AcsEmailNotificationService` for the primary:
 
 ```csharp
-builder.Services.AddSingleton<AcsEmailNotificationService>();
 builder.Services.AddSingleton<SmtpNotificationService>();
+// + the cloud provider's own singleton registration
 builder.Services.AddSingleton<INotificationService>(sp => new FallbackNotificationService(
-    sp.GetRequiredService<AcsEmailNotificationService>(),
+    sp.GetRequiredService<SendGridEmailNotificationService>(), // or AcsEmailNotificationService
     sp.GetRequiredService<SmtpNotificationService>(),
     sp.GetRequiredService<ILogger<FallbackNotificationService>>()));
 ```
@@ -74,12 +92,16 @@ contract and the sending code are shared.
 
 Conventional Commits + [release-please](https://github.com/googleapis/release-please) on `main`,
 one component per package (see `release-please-config.json`) - a commit touching only
-`src/DgDevelopment.Notifications.Acs/**` versions and tags just that package
-(`acs-vX.Y.Z`), the root package keeps plain `vX.Y.Z` tags. Merging a Release PR tags the
-release and triggers that package's own publish job in `.github/workflows/release-please.yml`
-(packs and pushes to this repo's own GitHub Packages NuGet feed - in the same workflow run as
-release-please itself, not a separate `on: push: tags` workflow, since GitHub Actions doesn't let
-a ref pushed with the run's own `GITHUB_TOKEN` trigger further workflows).
+`src/DgDevelopment.Notifications.Acs/**` or `src/DgDevelopment.Notifications.SendGrid/**` versions
+and tags just that package (`acs-vX.Y.Z`/`sendgrid-vX.Y.Z`), the root package keeps plain `vX.Y.Z`
+tags. Merging a Release PR tags the release and triggers that package's own publish job in
+`.github/workflows/release-please.yml` (packs and pushes to this repo's own GitHub Packages NuGet
+feed - in the same workflow run as release-please itself, not a separate `on: push: tags`
+workflow, since GitHub Actions doesn't let a ref pushed with the run's own `GITHUB_TOKEN` trigger
+further workflows).
 
-This repo is public, so `dotnet restore`/`dotnet add package` picks up both packages from GitHub
-Packages with no credentials needed.
+GitHub Packages' NuGet feed requires authentication unconditionally, even though this repo and its
+packages are public - `dotnet restore`/`dotnet add package` needs a `packageSourceCredentials`
+entry in the consumer's `nuget.config` (`Username` = your GitHub username, `ClearTextPassword` = a
+classic PAT with the `read:packages` scope), not just an anonymous source. See
+`DgDevelopment.Identity`'s or `DgDevelopment.PrintServer`'s own `nuget.config` for the exact shape.

@@ -44,6 +44,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\DgDevelopment.Notifications.Abstractions\DgDevelopment.Notifications.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\DgDevelopment.Notifications.Acs\DgDevelopment.Notifications.Acs.csproj" />
+    <ProjectReference Include="..\..\src\DgDevelopment.Notifications.SendGrid\DgDevelopment.Notifications.SendGrid.csproj" />
   </ItemGroup>
 
 </Project>
