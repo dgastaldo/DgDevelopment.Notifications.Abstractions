@@ -2,25 +2,41 @@ namespace DgDevelopment.Notifications.UnitTests;
 
 using DgDevelopment.Notifications.Abstractions;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 public sealed class SmtpNotificationServiceTests
 {
-    private static SmtpNotificationService CreateService(Dictionary<string, string?>? settings = null)
+    private sealed class RecordingLogger<T> : ILogger<T>
+    {
+        public bool LoggedAnything { get; private set; }
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => LoggedAnything = true;
+    }
+
+    private static SmtpNotificationService CreateService(Dictionary<string, string?>? settings = null, ILogger<SmtpNotificationService>? logger = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(settings ?? [])
             .Build();
-        return new SmtpNotificationService(configuration, NullLogger<SmtpNotificationService>.Instance);
+        return new SmtpNotificationService(configuration, logger ?? NullLogger<SmtpNotificationService>.Instance);
     }
 
     [Fact]
     public async Task SendEmailAsyncLogsInsteadOfSendingWhenNoHostIsConfigured()
     {
-        var service = CreateService();
+        var logger = new RecordingLogger<SmtpNotificationService>();
+        var service = CreateService(logger: logger);
 
         await service.SendEmailAsync("someone@example.com", "subject", "body");
+
+        Assert.True(logger.LoggedAnything);
     }
 
     [Theory]
