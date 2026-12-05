@@ -4,7 +4,7 @@
     <DataCollectors>
       <DataCollector friendlyName="XPlat code coverage">
         <Configuration>
-          <Include>[DgDevelopment.Notifications.Abstractions]*,[DgDevelopment.Notifications.Acs]*,[DgDevelopment.Notifications.SendGrid]*</Include>
+          <Include>[DgDevelopment.Notifications.Abstractions]*</Include>
         </Configuration>
       </DataCollector>
     </DataCollectors>

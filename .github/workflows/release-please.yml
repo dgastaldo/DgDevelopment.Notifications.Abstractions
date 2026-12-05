@@ -1,12 +1,10 @@
 name: release-please
 
-# Versions all three packages (root ".": DgDevelopment.Notifications.Abstractions,
-# src/DgDevelopment.Notifications.Acs: DgDevelopment.Notifications.Acs, and
-# src/DgDevelopment.Notifications.SendGrid: DgDevelopment.Notifications.SendGrid) from Conventional
-# Commits on main. Each publish job runs in the SAME workflow run as release-please, gated on that
-# package's own release_created output, rather than being triggered by the tag push release-please
-# makes - GitHub Actions deliberately does not let a ref pushed with the run's own GITHUB_TOKEN
-# trigger further workflows, so a separate `on: push: tags` workflow never actually fires.
+# Versions DgDevelopment.Notifications.Abstractions from Conventional Commits on main. The publish
+# job runs in the SAME workflow run as release-please, gated on release_created, rather than being
+# triggered by the tag push release-please makes - GitHub Actions deliberately does not let a ref
+# pushed with the run's own GITHUB_TOKEN trigger further workflows, so a separate `on: push: tags`
+# workflow never actually fires.
 
 on:
   push:
@@ -21,8 +19,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       abstractions_release_created: ${{ steps.release.outputs.release_created }}
-      acs_release_created: ${{ steps.release.outputs['src/DgDevelopment.Notifications.Acs--release_created'] }}
-      sendgrid_release_created: ${{ steps.release.outputs['src/DgDevelopment.Notifications.SendGrid--release_created'] }}
     steps:
       - id: release
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
@@ -43,42 +39,6 @@ jobs:
         with:
           dotnet-version: "10.0.x"
       - run: dotnet pack src/DgDevelopment.Notifications.Abstractions/DgDevelopment.Notifications.Abstractions.csproj -c Release -o out
-      - run: |
-          dotnet nuget add source --username dgastaldo --password "${{ secrets.GITHUB_TOKEN }}" --store-password-in-clear-text \
-            --name github "https://nuget.pkg.github.com/dgastaldo/index.json"
-          dotnet nuget push "out/*.nupkg" --source github --skip-duplicate
-
-  publish-acs:
-    needs: release-please
-    if: needs.release-please.outputs.acs_release_created == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: "10.0.x"
-      - run: dotnet pack src/DgDevelopment.Notifications.Acs/DgDevelopment.Notifications.Acs.csproj -c Release -o out
-      - run: |
-          dotnet nuget add source --username dgastaldo --password "${{ secrets.GITHUB_TOKEN }}" --store-password-in-clear-text \
-            --name github "https://nuget.pkg.github.com/dgastaldo/index.json"
-          dotnet nuget push "out/*.nupkg" --source github --skip-duplicate
-
-  publish-sendgrid:
-    needs: release-please
-    if: needs.release-please.outputs.sendgrid_release_created == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: "10.0.x"
-      - run: dotnet pack src/DgDevelopment.Notifications.SendGrid/DgDevelopment.Notifications.SendGrid.csproj -c Release -o out
       - run: |
           dotnet nuget add source --username dgastaldo --password "${{ secrets.GITHUB_TOKEN }}" --store-password-in-clear-text \
             --name github "https://nuget.pkg.github.com/dgastaldo/index.json"
