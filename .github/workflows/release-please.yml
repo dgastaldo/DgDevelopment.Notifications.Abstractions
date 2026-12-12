@@ -10,6 +10,8 @@ name: release-please
 on:
   push:
     branches: [main]
+  workflow_dispatch: # lets publish-abstractions be re-run on demand, e.g. after a manually-created
+    # release/tag that release-please's own run didn't trigger a publish for.
 
 permissions:
   contents: write
@@ -29,7 +31,7 @@ jobs:
 
   publish-abstractions:
     needs: release-please
-    if: needs.release-please.outputs.abstractions_release_created == 'true'
+    if: needs.release-please.outputs.abstractions_release_created == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: read
