@@ -2,10 +2,9 @@ using Microsoft.Extensions.Logging;
 
 namespace DgDevelopment.Notifications.Abstractions;
 
-// Generic - doesn't know or care what `primary`/`secondary` actually are. The motivating case is
-// Azure Communication Services as the normal relay with a plain SMTP account (e.g. a hosting
-// provider's own mailbox) as a fallback when ACS is unreachable or not configured, but this
-// composes any two INotificationService implementations the same way.
+// Generic - doesn't know or care what `primary`/`secondary` actually are. Kept provider-agnostic
+// so a future second provider (a normal relay with a plain SMTP account as its fallback) can
+// reuse this composition without any change here.
 public sealed class FallbackNotificationService(
     INotificationService primary, INotificationService secondary, ILogger<FallbackNotificationService> logger)
     : INotificationService
